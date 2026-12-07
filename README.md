@@ -59,6 +59,22 @@ docker-compose down
 
 ---
 
+## Deploying on Vercel
+
+Vercel builds this Next.js app directly (project `kingdom-baptist-v2`, Node.js 24). It does not run Docker Compose, and it does not have the local Postgres service.
+
+`package-lock.json` has to download packages from `https://registry.npmjs.org`. If dependencies are installed on a machine whose npm registry is the Navy Artifactory proxy, npm rewrites the lockfile `resolved` URLs to `jfrog.nswc.navy.mil`. Vercel cannot reach that host, so `npm install` fails. Point those URLs back at the public registry before committing the lockfile, and do not commit an `.npmrc` that contains an auth token.
+
+Sermons and upcoming events render even when no database is configured:
+
+1. When `DATABASE_URL` is set, Prisma reads Postgres. That is the source of truth once it is set.
+2. When `DATABASE_URL` is unset and the existing Baserow variables are present (`BASEROW_TOKEN`, `BASEROW_SERMONS_TABLE_ID`, `BASEROW_EVENTS_TABLE_ID`), the site reads Baserow instead. Those variables are already set on the Vercel project from the previous production site.
+3. When neither source is configured, the homepage and sermon archive still build and show an empty state.
+
+To move sermons and events onto Postgres, create a hosted database (Neon, Vercel Postgres, or similar), set `DATABASE_URL` for Production and Preview, run `npx prisma db push` against it, and add `Sermon` and `ChurchEvent` rows. After `DATABASE_URL` is set, Baserow is not read.
+
+`prisma generate` does not connect to a database. The build supplies a placeholder URL only for that command when `DATABASE_URL` is missing.
+
 ## 🔧 Troubleshooting (Corporate Network / Proxy Issues)
 
 If you are building this image on a restrictive network (e.g., DoD/Navy networks with JFrog Artifactory), the `npm install` step inside the Docker container may fail with a `401 Unauthorized` or SSL error. 
