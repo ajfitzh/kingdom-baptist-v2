@@ -1,52 +1,44 @@
 import { fetchChannelVideos, DEFAULT_CHANNEL_ID } from "./youtube-fetch.mjs";
-import { mergeSyncedSermon, parseSermonMetadata, youtubeWatchUrl } from "./youtube-metadata.mjs";
+import { reconcileSermons } from "./sermon-reconcile.mjs";
+
+const PERSISTED_FIELDS = [
+  "title",
+  "date",
+  "speaker",
+  "videoUrl",
+  "youtubeVideoId",
+  "description",
+  "scripture",
+  "series",
+  "kind",
+  "baserowId",
+  "source",
+  "syncedTitle",
+  "syncedSpeaker",
+  "syncedDate",
+  "syncedScripture",
+  "syncedSeries",
+  "syncedDescription",
+  "syncedVideoUrl",
+];
 
 export async function syncYoutubeSermons(prisma, options = {}) {
   const channelId = options.channelId || process.env.YOUTUBE_CHANNEL_ID || DEFAULT_CHANNEL_ID;
   const apiKey = options.apiKey ?? process.env.YOUTUBE_API_KEY ?? "";
   const timeZone = options.timeZone || process.env.CHURCH_TIMEZONE || "America/New_York";
   const fetched = await fetchChannelVideos({ apiKey, channelId });
+  const before = await prisma.sermon.findMany();
+  const { sermons, log } = reconcileSermons({
+    sermons: before,
+    videos: fetched.videos,
+    now: options.now,
+    timeZone,
+  });
 
-  let created = 0;
-  let updated = 0;
-  let unchanged = 0;
+  await applyReconcile(prisma, before, sermons);
 
-  for (const video of fetched.videos) {
-    const incoming = incomingSermon(video, timeZone);
-    if (!incoming.date || !incoming.youtubeVideoId) {
-      unchanged += 1;
-      continue;
-    }
-    const existing = await prisma.sermon.findUnique({
-      where: { youtubeVideoId: video.youtubeVideoId },
-    });
-
-    if (!existing) {
-      const merged = mergeSyncedSermon(null, incoming);
-      await prisma.sermon.create({
-        data: {
-          ...merged.data,
-          source: "youtube",
-        },
-      });
-      created += 1;
-      continue;
-    }
-
-    const merged = mergeSyncedSermon(existing, incoming);
-    if (!merged.changed) {
-      unchanged += 1;
-      continue;
-    }
-
-    await prisma.sermon.update({
-      where: { id: existing.id },
-      data: {
-        ...merged.data,
-        source: existing.source || "youtube",
-      },
-    });
-    updated += 1;
+  for (const conflict of log.conflicts) {
+    console.log(`No single YouTube sermon for "${conflict.title}" on ${conflict.date}: ${conflict.videos.join(", ")}`);
   }
 
   return {
@@ -55,23 +47,71 @@ export async function syncYoutubeSermons(prisma, options = {}) {
     notice: fetched.notice,
     channelId,
     fetched: fetched.videos.length,
-    created,
-    updated,
-    unchanged,
+    hidden: log.hidden,
+    unlinked: log.unlinked,
+    clips: log.clips,
+    retitled: log.retitled,
+    merged: log.merged,
+    conflicts: log.conflicts,
+    unmatched: log.unmatched,
   };
 }
 
-function incomingSermon(video, timeZone) {
-  const parsed = parseSermonMetadata({
-    title: video.title,
-    description: video.description,
-    publishedAt: video.publishedAt,
-    timeZone,
-  });
+async function applyReconcile(prisma, before, after) {
+  const beforeById = new Map(before.map((row) => [row.id, row]));
+  const keptIds = new Set(after.filter((row) => row.id > 0).map((row) => row.id));
+
+  for (const row of before) {
+    if (!keptIds.has(row.id)) {
+      await prisma.sermon.delete({ where: { id: row.id } });
+    }
+  }
+
+  for (const row of after) {
+    if (row.id > 0 && !sameSermon(beforeById.get(row.id), row)) {
+      await prisma.sermon.update({ where: { id: row.id }, data: sermonData(row) });
+    }
+  }
+
+  for (const row of after) {
+    if (row.id < 0) {
+      await prisma.sermon.create({ data: sermonData(row) });
+    }
+  }
+}
+
+function sermonData(row) {
   return {
-    ...parsed,
-    videoUrl: video.videoUrl || youtubeWatchUrl(video.youtubeVideoId),
-    youtubeVideoId: video.youtubeVideoId,
-    kind: video.kind || "video",
+    title: row.title || "Sunday Worship",
+    date: row.date,
+    speaker: row.speaker || "",
+    videoUrl: row.videoUrl || null,
+    youtubeVideoId: row.youtubeVideoId || null,
+    description: row.description || "",
+    scripture: row.scripture || null,
+    series: row.series || null,
+    kind: row.kind || "video",
+    baserowId: row.baserowId ?? null,
+    source: row.source || "youtube",
+    syncedTitle: row.syncedTitle ?? null,
+    syncedSpeaker: row.syncedSpeaker ?? null,
+    syncedDate: row.syncedDate ?? null,
+    syncedScripture: row.syncedScripture ?? null,
+    syncedSeries: row.syncedSeries ?? null,
+    syncedDescription: row.syncedDescription ?? null,
+    syncedVideoUrl: row.syncedVideoUrl ?? null,
+    lastSyncedAt: row.lastSyncedAt ?? new Date(),
   };
+}
+
+function sameSermon(before, after) {
+  if (!before) return false;
+  return PERSISTED_FIELDS.every((field) => sameValue(before[field], after[field]));
+}
+
+function sameValue(left, right) {
+  const a = left instanceof Date ? left.getTime() : left ?? null;
+  const b = right instanceof Date ? right.getTime() : right ?? null;
+  if (a instanceof Date || b instanceof Date) return false;
+  return a === b || (Number.isFinite(a) && Number.isFinite(b) && a === b);
 }

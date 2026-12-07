@@ -95,18 +95,23 @@ async function listPlaylistVideoIds(apiKey, playlistId) {
 async function searchBroadcastIds(apiKey, channelId) {
   const ids = [];
   for (const eventType of ["live", "upcoming"]) {
-    const data = await youtubeGet("/search", {
-      key: apiKey,
-      channelId,
-      part: "id",
-      type: "video",
-      eventType,
-      maxResults: "10",
-    });
-    for (const item of data.items || []) {
-      const id = item.id?.videoId;
-      if (id) ids.push(id);
-    }
+    let pageToken = "";
+    do {
+      const data = await youtubeGet("/search", {
+        key: apiKey,
+        channelId,
+        part: "id",
+        type: "video",
+        eventType,
+        maxResults: "50",
+        pageToken,
+      });
+      for (const item of data.items || []) {
+        const id = item.id?.videoId;
+        if (id) ids.push(id);
+      }
+      pageToken = data.nextPageToken || "";
+    } while (pageToken);
   }
   return ids;
 }
@@ -118,19 +123,20 @@ async function listVideoDetails(apiKey, ids) {
     const data = await youtubeGet("/videos", {
       key: apiKey,
       id: batch.join(","),
-      part: "snippet,liveStreamingDetails",
+      part: "snippet,contentDetails,liveStreamingDetails",
     });
     for (const item of data.items || []) {
-      const broadcast = item.snippet?.liveBroadcastContent;
       const live = item.liveStreamingDetails;
-      const publishedAt = live?.actualStartTime || item.snippet?.publishedAt;
       videos.push({
         youtubeVideoId: item.id,
         title: item.snippet?.title || "",
         description: item.snippet?.description || "",
-        publishedAt,
+        publishedAt: item.snippet?.publishedAt || null,
+        actualStartTime: live?.actualStartTime || null,
+        scheduledStartTime: live?.scheduledStartTime || null,
+        liveBroadcastContent: item.snippet?.liveBroadcastContent || "none",
+        durationSeconds: parseIsoDuration(item.contentDetails?.duration),
         videoUrl: `https://www.youtube.com/watch?v=${item.id}`,
-        kind: broadcast === "live" || broadcast === "upcoming" || live ? "livestream" : "video",
       });
     }
   }
@@ -149,6 +155,13 @@ async function youtubeGet(path, params) {
     throw new Error(message);
   }
   return body;
+}
+
+function parseIsoDuration(value) {
+  if (!value) return null;
+  const match = String(value).match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);
+  if (!match) return null;
+  return (Number(match[1] || 0) * 3600) + (Number(match[2] || 0) * 60) + Number(match[3] || 0);
 }
 
 function tag(entry, name) {

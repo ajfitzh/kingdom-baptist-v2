@@ -96,7 +96,7 @@ Do these steps before setting `DATABASE_URL` on Vercel. Until that variable is s
    npm run import:baserow
    ```
 
-4. Create a YouTube Data API key (steps below), then backfill the channel. This adds every upload and current livestream and links a row when Baserow already stored that video's URL. Titles, speakers, dates, scripture, and descriptions that were imported or later edited by hand are left in place.
+4. Create a YouTube Data API key (steps below), then backfill the channel. This adds every upload that has actually aired. Scheduled broadcasts stay hidden until they start. A Baserow row is linked to the YouTube upload from the same day when there is only one. Titles, speakers, dates, scripture, and descriptions that were imported or later edited by hand are left in place.
 
    ```bash
    DATABASE_URL="postgresql://…direct…" \
@@ -118,6 +118,13 @@ Do these steps before setting `DATABASE_URL` on Vercel. Until that variable is s
 Without `YOUTUBE_API_KEY`, the sync falls back to the channel RSS feed. That feed only has the latest 15 videos, so it cannot backfill the channel.
 
 A hand edit in Prisma Studio is kept. The sync stores the last text it wrote; if a column differs from that snapshot, the next sync does not overwrite it. New videos still get a title of "Sunday Worship" when YouTube only says "KBC".
+
+Re-running `npm run sync:youtube` is safe on a database that already has rows:
+
+- Upcoming or unscheduled broadcasts are marked `upcoming` and stay off the site until they have actually started. Their date then comes from the real start time.
+- A Baserow row with no video, or with an `example.com` link, is attached to the single YouTube upload from that same Eastern date. The Baserow title, speaker, and series stay. If that day has more than one full video, the sync logs the ids and does not guess.
+- A Baserow YouTube link whose video aired on a different day is dropped, and the same-day match is used instead.
+- When one upload is clearly the service and the others are short, the short ones are marked `clip` and hidden. Two full services on one day stay visible as "Sunday Worship (Part 1)" and "Part 2".
 
 ### YouTube Data API key
 

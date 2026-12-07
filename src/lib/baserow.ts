@@ -1,3 +1,5 @@
+import { churchCalendarDate } from "@/lib/youtube-metadata.mjs";
+
 const globalForPrisma = globalThis as unknown as {
   prisma?: import("@prisma/client").PrismaClient;
 };
@@ -101,7 +103,11 @@ async function sermonsFromDatabase(): Promise<Sermon[]> {
   if (!prisma) return [];
 
   const sermons = await prisma.sermon.findMany({
-    orderBy: { date: "desc" },
+    where: {
+      kind: { notIn: ["upcoming", "clip"] },
+      date: { lte: churchCalendarDate(new Date()) ?? new Date() },
+    },
+    orderBy: [{ date: "desc" }, { id: "desc" }],
   });
 
   return sermons.map((sermon) => ({
