@@ -1,5 +1,8 @@
 import {
+  chooseSermonDate,
   churchCalendarDate,
+  isDerivedPartTitle,
+  isGenericSermonTitle,
   mergeSyncedSermon,
   parseSermonMetadata,
   youtubeVideoId,
@@ -77,11 +80,16 @@ export function reconcileSermons({ sermons, videos, now = new Date(), timeZone =
     }
 
     const visible = group.filter((row) => row.kind !== "clip").sort(byStart);
-    const auto = visible.filter((row) => !titleLocked(row));
+    for (const row of visible) {
+      const remembered = rememberedTitle(row);
+      if (remembered && isDerivedPartTitle(row.syncedTitle)) row.syncedTitle = remembered;
+    }
+    const auto = visible.filter((row) => isGenericSermonTitle(sourceTitle(row)));
     if (auto.length < 2) {
       for (const row of auto) {
-        if (/^Sunday Worship \(Part \d+\)$/i.test(row.title)) {
-          assignAutoTitle(row, "Sunday Worship");
+        const source = sourceTitle(row);
+        if (isDerivedPartTitle(row.title) && row.title !== source) {
+          row.title = source;
           log.retitled.push({ youtubeVideoId: row.youtubeVideoId, title: row.title });
         }
       }
@@ -89,8 +97,9 @@ export function reconcileSermons({ sermons, videos, now = new Date(), timeZone =
     }
     auto.forEach((row, index) => {
       const title = `Sunday Worship (Part ${index + 1})`;
+      if (isDerivedPartTitle(row.syncedTitle)) row.syncedTitle = sourceTitle(row);
       if (row.title !== title) log.retitled.push({ youtubeVideoId: row.youtubeVideoId, title });
-      assignAutoTitle(row, title);
+      row.title = title;
     });
   }
 
@@ -198,10 +207,22 @@ function prepareVideo(video, now, timeZone) {
   const parsed = parseSermonMetadata({
     title: video.title,
     description: video.description,
-    publishedAt: status === "aired" ? (video.actualStartTime || video.publishedAt) : (video.scheduledStartTime || video.publishedAt),
+    actualStartTime: status === "aired" ? video.actualStartTime : null,
+    publishedAt: status === "aired" ? video.publishedAt : (video.scheduledStartTime || video.publishedAt),
     timeZone,
   });
-  if (displayDate) parsed.date = displayDate;
+  if (status === "aired") {
+    const chosen = chooseSermonDate({
+      title: video.title,
+      description: video.description,
+      actualStartTime: video.actualStartTime,
+      publishedAt: video.publishedAt,
+      timeZone,
+    });
+    if (chosen) parsed.date = chosen;
+  } else if (displayDate) {
+    parsed.date = displayDate;
+  }
   const wasLivestream = Boolean(
     video.actualStartTime ||
     video.scheduledStartTime ||
@@ -255,15 +276,14 @@ function isBaserowRow(row) {
   return row.baserowId != null || row.source === "baserow";
 }
 
-function titleLocked(row) {
-  if (isAutoSermonTitle(row.title)) return false;
-  if (row.syncedTitle == null) return false;
-  return row.title !== row.syncedTitle;
+function sourceTitle(row) {
+  return rememberedTitle(row) || "Sunday Worship";
 }
 
-function assignAutoTitle(row, title) {
-  row.title = title;
-  row.syncedTitle = title;
+function rememberedTitle(row) {
+  if (row.syncedTitle && !isDerivedPartTitle(row.syncedTitle)) return row.syncedTitle;
+  if (row.title && !isDerivedPartTitle(row.title)) return row.title;
+  return null;
 }
 
 function groupBy(items, keyFn) {

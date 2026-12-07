@@ -124,7 +124,18 @@ Re-running `npm run sync:youtube` is safe on a database that already has rows:
 - Upcoming or unscheduled broadcasts are marked `upcoming` and stay off the site until they have actually started. Their date then comes from the real start time.
 - A Baserow row with no video, or with an `example.com` link, is attached to the single YouTube upload from that same Eastern date. The Baserow title, speaker, and series stay. If that day has more than one full video, the sync logs the ids and does not guess.
 - A Baserow YouTube link whose video aired on a different day is dropped, and the same-day match is used instead.
-- When one upload is clearly the service and the others are short, the short ones are marked `clip` and hidden. Two full services on one day stay visible as "Sunday Worship (Part 1)" and "Part 2".
+- When one upload is clearly the service and the others are short, the short ones are marked `clip` and hidden. Two full-length uploads are labeled "Sunday Worship (Part 1)" and "Part 2" only when the saved YouTube title is generic ("KBC", "Kingdom", "Sunday Worship", and the like). A descriptive title is never renamed, and a part label is not saved as the source title.
+- Dates prefer the livestream's actual start, then a date written in the title or description, then the previous Sunday when the text says "Sunday" or "Easter Sunday" and the upload landed a few days later, and only then the upload date.
+
+If a sync labeled real titles as parts, restore them from the pre-sync backup:
+
+```bash
+DATABASE_URL="postgresql://…direct…" \
+YOUTUBE_API_KEY="…" \
+npm run repair:sermons -- ./backup-sermon.csv
+```
+
+The repair puts the backup title and source title back, recomputes dates with the rules above, and leaves Baserow merges, upcoming broadcasts, and the separate `hHq02y6JUbg` sermon in place. Running it again prints no further changes.
 
 ### YouTube Data API key
 

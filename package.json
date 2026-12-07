@@ -10,7 +10,8 @@
     "start": "next start",
     "lint": "eslint",
     "import:baserow": "node scripts/import-baserow.mjs",
-    "sync:youtube": "node scripts/sync-youtube.mjs"
+    "sync:youtube": "node scripts/sync-youtube.mjs",
+    "repair:sermons": "node scripts/repair-sermons.mjs"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",

@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  chooseSermonDate,
   churchCalendarDate,
+  isDerivedPartTitle,
+  isGenericSermonTitle,
   mergeSyncedSermon,
   parseSermonMetadata,
   preferImportedValue,
@@ -127,6 +130,69 @@ test("lets a baserow title replace an untouched youtube title", () => {
   assert.equal(preferImportedValue("Sunday Worship", "Sunday Worship", "The Joy of Giving"), "The Joy of Giving");
   assert.equal(preferImportedValue("Hand edited", "Sunday Worship", "The Joy of Giving"), "Hand edited");
   assert.equal(preferImportedValue("", null, "The Joy of Giving"), "The Joy of Giving");
+});
+
+test("an explicit date beats the upload date, and a live start beats both", () => {
+  const endTimes = chooseSermonDate({
+    title: "End Times (Dispensation) October 18, 2020",
+    description: "",
+    publishedAt: "2020-10-25T15:00:00.000Z",
+  });
+  assert.equal(endTimes.toISOString(), "2020-10-18T12:00:00.000Z");
+
+  const easter = chooseSermonDate({
+    title: "Christ is Victorious! Easter Sunday",
+    description: "Streamed Live on April 17, 2022",
+    publishedAt: "2022-04-19T15:00:00.000Z",
+  });
+  assert.equal(easter.toISOString(), "2022-04-17T12:00:00.000Z");
+
+  const easterWithoutNumber = chooseSermonDate({
+    title: "Christ is Victorious! Easter Sunday",
+    description: "Streamed live",
+    publishedAt: "2022-04-19T15:00:00.000Z",
+  });
+  assert.equal(easterWithoutNumber.toISOString(), "2022-04-17T12:00:00.000Z");
+
+  const lesson = chooseSermonDate({
+    title: "A Lesson in Faith (Matthew 1:18 - 25)",
+    description: "Streamed Live December 29, 2025",
+    actualStartTime: "2025-12-29T16:00:00.000Z",
+    publishedAt: "2025-12-30T15:00:00.000Z",
+  });
+  assert.equal(lesson.toISOString(), "2025-12-29T12:00:00.000Z");
+
+  const copiedOutline = chooseSermonDate({
+    title: "Stewarding the Truth, 1 Tim 3:14 - 16",
+    description: "Streamed Live Jan 12, 2025",
+    publishedAt: "2025-10-26T16:00:00.000Z",
+  });
+  assert.equal(copiedOutline.toISOString(), "2025-10-26T12:00:00.000Z");
+
+  const abbreviated = chooseSermonDate({
+    title: "The Savior is Born (Luke 2:1 - 14)",
+    description: "Streamed Live Dec 22, 2024",
+    publishedAt: "2024-12-24T16:00:00.000Z",
+  });
+  assert.equal(abbreviated.toISOString(), "2024-12-22T12:00:00.000Z");
+});
+
+test("kingdom is a generic title and The Kingdom is not", () => {
+  assert.equal(isGenericSermonTitle("Kingdom"), true);
+  assert.equal(isGenericSermonTitle("KBC"), true);
+  assert.equal(isGenericSermonTitle("Sunday Worship"), true);
+  assert.equal(isGenericSermonTitle("The Kingdom"), false);
+  assert.equal(isDerivedPartTitle("Sunday Worship (Part 2)"), true);
+  assert.equal(isDerivedPartTitle("The Kingdom"), false);
+});
+
+test("a scripture reference stays as the sermon title", () => {
+  const parsed = parseSermonMetadata({
+    title: "I Peter 3:18",
+    description: "",
+    publishedAt: "2021-11-14T16:00:00.000Z",
+  });
+  assert.equal(parsed.title, "I Peter 3:18");
 });
 
 test("church dates before 5am eastern belong to the previous day", () => {

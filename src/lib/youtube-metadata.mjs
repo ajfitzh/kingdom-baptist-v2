@@ -21,7 +21,7 @@ const SCRIPTURE_PATTERN = new RegExp(
   "gi",
 );
 
-const GENERIC_TITLE = /^(kbc|kingdom baptist(?: church)?|kingdom church|worship|sunday(?: service| worship| livestream)?|livestream|live stream|live|untitled|video)$/i;
+const GENERIC_TITLE = /^(kbc|kingdom baptist(?: church)?|kingdom church|kingdom|worship|sunday(?: service| worship| livestream)?|livestream|live stream|live|untitled|video)$/i;
 
 const NAME_PATTERN = "([A-Z][A-Za-z.'’\\-]+(?:\\s+[A-Z][A-Za-z.'’\\-]+){0,3})";
 
@@ -60,15 +60,20 @@ export function youtubeEmbedUrl(input) {
   return id ? `https://www.youtube.com/embed/${id}` : null;
 }
 
-export function parseSermonMetadata({ title, description, publishedAt, timeZone = DEFAULT_TIME_ZONE }) {
+export function parseSermonMetadata({ title, description, actualStartTime, publishedAt, timeZone = DEFAULT_TIME_ZONE }) {
   const rawTitle = String(title || "").trim();
   const rawDescription = String(description || "").trim();
   const text = [rawTitle, rawDescription].filter(Boolean).join("\n");
   const scripture = extractScripture(text);
   const speaker = extractSpeaker(text);
   const series = extractSeries(text);
-  const explicitDate = extractExplicitDate(text);
-  const date = explicitDate || churchCalendarDate(publishedAt, timeZone);
+  const date = chooseSermonDate({
+    title: rawTitle,
+    description: rawDescription,
+    actualStartTime,
+    publishedAt,
+    timeZone,
+  });
 
   return {
     title: cleanTitle(rawTitle, { scripture, speaker, series }),
@@ -78,6 +83,33 @@ export function parseSermonMetadata({ title, description, publishedAt, timeZone 
     description: rawDescription,
     date,
   };
+}
+
+export function chooseSermonDate({
+  title,
+  description,
+  actualStartTime,
+  publishedAt,
+  timeZone = DEFAULT_TIME_ZONE,
+}) {
+  const actual = actualStartTime ? churchCalendarDate(actualStartTime, timeZone) : null;
+  if (actual) return actual;
+
+  const upload = publishedAt ? churchCalendarDate(publishedAt, timeZone) : null;
+  const explicit = extractExplicitDate([title, description].filter(Boolean).join("\n"), upload);
+  if (explicit) return explicit;
+
+  const adjusted = sundayAfterUpload(title, description, upload);
+  if (adjusted) return adjusted;
+  return upload;
+}
+
+export function isGenericSermonTitle(title) {
+  return GENERIC_TITLE.test(String(title || "").trim());
+}
+
+export function isDerivedPartTitle(title) {
+  return /^sunday worship \(part \d+\)$/i.test(String(title || "").trim());
 }
 
 export function churchCalendarDate(input, timeZone = DEFAULT_TIME_ZONE) {
@@ -205,17 +237,34 @@ function extractSeries(text) {
   return value || null;
 }
 
-function extractExplicitDate(text) {
+function extractExplicitDate(text, upload) {
   const month = text.match(/\b(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{1,2}),?\s+(\d{4})\b/i);
-  if (month) return new Date(Date.UTC(Number(month[3]), monthIndex(month[1]), Number(month[2]), 12, 0, 0));
+  if (month) return dated(Number(month[3]), monthIndex(month[1]), Number(month[2]));
+
+  const abbrev = text.match(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sept?|Oct|Nov|Dec)\.?\s+(\d{1,2}),?\s+(\d{4})\b/i);
+  if (abbrev) {
+    const date = dated(Number(abbrev[3]), monthIndex(abbrev[1]), Number(abbrev[2]));
+    // A copied outline can name another sermon. Trust a short month name only when
+    // it lands near the upload, as with "Dec 22, 2024" posted two days later.
+    if (date && (!upload || withinDays(date, upload, 21))) return date;
+  }
 
   const iso = text.match(/\b(\d{4})-(\d{2})-(\d{2})\b/);
-  if (iso) return new Date(Date.UTC(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3]), 12, 0, 0));
+  if (iso) return dated(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3]));
 
   const slash = text.match(/\b(\d{1,2})\/(\d{1,2})\/(\d{4})\b/);
-  if (slash) return new Date(Date.UTC(Number(slash[3]), Number(slash[1]) - 1, Number(slash[2]), 12, 0, 0));
+  if (slash) return dated(Number(slash[3]), Number(slash[1]) - 1, Number(slash[2]));
 
   return null;
+}
+
+function dated(year, month, day) {
+  if (month < 0 || month > 11 || day < 1 || day > 31) return null;
+  return new Date(Date.UTC(year, month, day, 12, 0, 0));
+}
+
+function withinDays(left, right, days) {
+  return Math.abs(left.getTime() - right.getTime()) <= days * 24 * 60 * 60 * 1000;
 }
 
 function cleanTitle(rawTitle, { scripture, speaker, series }) {
@@ -226,9 +275,22 @@ function cleanTitle(rawTitle, { scripture, speaker, series }) {
     .filter((segment) => !isMetaSegment(segment, { scripture, speaker, series }));
 
   if (segments.length === 0 || segments.every((segment) => GENERIC_TITLE.test(segment))) {
+    const original = String(rawTitle || "").trim();
+    if (original && !GENERIC_TITLE.test(original)) return original;
     return "Sunday Worship";
   }
   return segments.join(" — ");
+}
+
+function sundayAfterUpload(title, description, upload) {
+  if (!upload) return null;
+  const text = `${title || ""}\n${description || ""}`;
+  if (!/\beaster sunday\b|\bsunday\b/i.test(text)) return null;
+  const day = upload.getUTCDay();
+  if (day === 0 || day > 3) return null;
+  const sunday = new Date(upload);
+  sunday.setUTCDate(sunday.getUTCDate() - day);
+  return sunday;
 }
 
 function isMetaSegment(segment, { scripture, speaker, series }) {
@@ -246,7 +308,12 @@ function canonicalBook(book) {
 }
 
 function monthIndex(name) {
-  return ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"].indexOf(name.toLowerCase());
+  const months = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
+  const normalized = name.toLowerCase().replace(/\./g, "");
+  const full = months.indexOf(normalized);
+  if (full >= 0) return full;
+  const short = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, sept: 8, oct: 9, nov: 10, dec: 11 };
+  return short[normalized] ?? -1;
 }
 
 function isVideoId(value) {

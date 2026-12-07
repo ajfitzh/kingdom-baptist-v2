@@ -98,6 +98,7 @@ test("the reported rollout is cleaned up in one pass and stays clean", () => {
     .filter((row) => dateOnly(row.date) === "2026-11-29")
     .sort((a, b) => a.title.localeCompare(b.title));
   assert.deepEqual(parts.map((row) => row.title), ["Sunday Worship (Part 1)", "Sunday Worship (Part 2)"]);
+  assert.deepEqual(parts.map((row) => row.syncedTitle), ["Sunday Worship", "Sunday Worship"]);
 
   assert.equal(first.log.conflicts.length, 0);
   assert.ok(first.log.hidden.includes("UwhYdpEYzbg"));
@@ -109,6 +110,101 @@ test("the reported rollout is cleaned up in one pass and stays clean", () => {
   assert.deepEqual(kindsByVideo(second), kindsByVideo({ sermons: saved }));
   assert.equal(second.log.merged.length, 0);
   assert.equal(second.log.conflicts.length, 0);
+});
+
+test("part labels never replace a descriptive title or its synced source", () => {
+  const result = reconcileSermons({
+    now: NOW,
+    sermons: [
+      sermon({
+        id: 1,
+        title: "I Peter 3:18",
+        syncedTitle: "I Peter 3:18",
+        date: "2021-11-14",
+        youtubeVideoId: "20mW7tQPqHA",
+        source: "youtube",
+      }),
+      sermon({
+        id: 2,
+        title: "The Kingdom",
+        syncedTitle: "The Kingdom",
+        date: "2021-11-14",
+        youtubeVideoId: "75h2ny6oyZc",
+        source: "youtube",
+      }),
+    ],
+    videos: [
+      upload("20mW7tQPqHA", "2021-11-14T16:00:00.000Z", 40 * 60, "I Peter 3:18"),
+      upload("75h2ny6oyZc", "2021-11-14T18:00:00.000Z", 42 * 60, "The Kingdom"),
+    ],
+  });
+
+  const peter = result.sermons.find((row) => row.youtubeVideoId === "20mW7tQPqHA");
+  const kingdom = result.sermons.find((row) => row.youtubeVideoId === "75h2ny6oyZc");
+  assert.equal(peter.title, "I Peter 3:18");
+  assert.equal(peter.syncedTitle, "I Peter 3:18");
+  assert.equal(kingdom.title, "The Kingdom");
+  assert.equal(kingdom.syncedTitle, "The Kingdom");
+  assert.equal(result.log.retitled.length, 0);
+});
+
+test("a part label already stored as the source is replaced by the youtube title", () => {
+  const result = reconcileSermons({
+    now: NOW,
+    sermons: [
+      sermon({
+        id: 1,
+        title: "Sunday Worship (Part 1)",
+        syncedTitle: "Sunday Worship (Part 1)",
+        date: "2021-11-14",
+        youtubeVideoId: "20mW7tQPqHA",
+        source: "youtube",
+      }),
+      sermon({
+        id: 2,
+        title: "Sunday Worship (Part 2)",
+        syncedTitle: "Sunday Worship (Part 2)",
+        date: "2021-11-14",
+        youtubeVideoId: "75h2ny6oyZc",
+        source: "youtube",
+      }),
+      sermon({
+        id: 3,
+        title: "Sunday Worship (Part 1)",
+        syncedTitle: "Sunday Worship (Part 1)",
+        date: "2026-11-29",
+        youtubeVideoId: "partA0000001",
+        source: "youtube",
+      }),
+      sermon({
+        id: 4,
+        title: "Sunday Worship (Part 2)",
+        syncedTitle: "Sunday Worship (Part 2)",
+        date: "2026-11-29",
+        youtubeVideoId: "partB0000001",
+        source: "youtube",
+      }),
+    ],
+    videos: [
+      upload("20mW7tQPqHA", "2021-11-14T16:00:00.000Z", 40 * 60, "I Peter 3:18"),
+      upload("75h2ny6oyZc", "2021-11-14T18:00:00.000Z", 42 * 60, "The Kingdom"),
+      upload("partA0000001", "2026-11-29T15:00:00.000Z", 40 * 60, "KBC"),
+      upload("partB0000001", "2026-11-29T17:00:00.000Z", 42 * 60, "Kingdom"),
+    ],
+  });
+
+  const peter = result.sermons.find((row) => row.youtubeVideoId === "20mW7tQPqHA");
+  const kingdom = result.sermons.find((row) => row.youtubeVideoId === "75h2ny6oyZc");
+  assert.equal(peter.title, "I Peter 3:18");
+  assert.equal(peter.syncedTitle, "I Peter 3:18");
+  assert.equal(kingdom.title, "The Kingdom");
+  assert.equal(kingdom.syncedTitle, "The Kingdom");
+
+  const parts = result.sermons
+    .filter((row) => dateOnly(row.date) === "2026-11-29")
+    .sort((a, b) => a.title.localeCompare(b.title));
+  assert.deepEqual(parts.map((row) => row.title), ["Sunday Worship (Part 1)", "Sunday Worship (Part 2)"]);
+  assert.deepEqual(parts.map((row) => row.syncedTitle), ["Sunday Worship", "Sunday Worship"]);
 });
 
 test("a date with two full services is logged instead of merged", () => {
