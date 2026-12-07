@@ -67,13 +67,65 @@ Vercel builds this Next.js app directly (project `kingdom-baptist-v2`, Node.js 2
 
 Sermons and upcoming events render even when no database is configured:
 
-1. When `DATABASE_URL` is set, Prisma reads Postgres. That is the source of truth once it is set.
-2. When `DATABASE_URL` is unset and the existing Baserow variables are present (`BASEROW_TOKEN`, `BASEROW_SERMONS_TABLE_ID`, `BASEROW_EVENTS_TABLE_ID`), the site reads Baserow instead. Those variables are already set on the Vercel project from the previous production site.
+1. When `DATABASE_URL` is set, Prisma reads Postgres. That is the source of truth.
+2. When `DATABASE_URL` is unset and the existing Baserow variables are present (`BASEROW_TOKEN`, `BASEROW_SERMONS_TABLE_ID`, `BASEROW_EVENTS_TABLE_ID`), the site reads Baserow instead.
 3. When neither source is configured, the homepage and sermon archive still build and show an empty state.
 
-To move sermons and events onto Postgres, create a hosted database (Neon, Vercel Postgres, or similar), set `DATABASE_URL` for Production and Preview, run `npx prisma db push` against it, and add `Sermon` and `ChurchEvent` rows. After `DATABASE_URL` is set, Baserow is not read.
+The app only needs a normal Postgres connection string. It does not call a Neon, Vercel, or DigitalOcean SDK. Use Neon for this database: the church already has a Neon account on another project, the free database is large enough for sermons and events, and Neon's pooled connection fits Vercel's serverless functions. Leave the Open Backstage droplet alone so the church site is not tied to that server's uptime, disk, or backups.
 
 `prisma generate` does not connect to a database. The build supplies a placeholder URL only for that command when `DATABASE_URL` is missing.
+
+### Move sermons and events onto Postgres
+
+Do these steps before setting `DATABASE_URL` on Vercel. Until that variable is saved, production keeps reading Baserow.
+
+1. In the Neon console, create a project such as `kingdom-baptist` in a US East region. Copy the **direct** connection string and the **pooled** connection string. Both are ordinary `postgres://` URLs.
+2. Push the schema with the direct string:
+
+   ```bash
+   DATABASE_URL="postgresql://…direct…" npx prisma db push
+   ```
+
+3. Copy the existing Baserow rows into Postgres. The Baserow values are already on the Vercel project; copy them into the shell for this one command and do not commit them.
+
+   ```bash
+   DATABASE_URL="postgresql://…direct…" \
+   BASEROW_TOKEN="…" \
+   BASEROW_SERMONS_TABLE_ID="…" \
+   BASEROW_EVENTS_TABLE_ID="…" \
+   npm run import:baserow
+   ```
+
+4. Create a YouTube Data API key (steps below), then backfill the channel. This adds every upload and current livestream and links a row when Baserow already stored that video's URL. Titles, speakers, dates, scripture, and descriptions that were imported or later edited by hand are left in place.
+
+   ```bash
+   DATABASE_URL="postgresql://…direct…" \
+   YOUTUBE_API_KEY="…" \
+   npm run sync:youtube
+   ```
+
+5. In Vercel, for Production and Preview, set:
+
+   | Name | Value |
+   | --- | --- |
+   | `DATABASE_URL` | Neon **pooled** connection string |
+   | `YOUTUBE_API_KEY` | The API key from step 4 |
+   | `CRON_SECRET` | A long random string, for example `openssl rand -base64 32` |
+   | `YOUTUBE_CHANNEL_ID` | Optional. Defaults to `UCs8rpwo5aBkoxPLdz5qNjRg` (`@kingdomchurch9332`) |
+
+6. Redeploy. A daily cron calls `/api/cron/youtube-sync` at 18:15 UTC. Vercel sends `Authorization: Bearer $CRON_SECRET` when that variable exists.
+
+Without `YOUTUBE_API_KEY`, the sync falls back to the channel RSS feed. That feed only has the latest 15 videos, so it cannot backfill the channel.
+
+A hand edit in Prisma Studio is kept. The sync stores the last text it wrote; if a column differs from that snapshot, the next sync does not overwrite it. New videos still get a title of "Sunday Worship" when YouTube only says "KBC".
+
+### YouTube Data API key
+
+1. Open [Google Cloud Console](https://console.cloud.google.com/) and create a project, or pick an existing one.
+2. APIs & Services → Library → enable **YouTube Data API v3**.
+3. APIs & Services → Credentials → Create credentials → **API key**.
+4. Edit the key and restrict it to the YouTube Data API v3. Leave the application restriction unset, because Vercel changes server addresses. Do not use an HTTP referrer restriction.
+5. Save the key as `YOUTUBE_API_KEY`. Do not commit it.
 
 ## 🔧 Troubleshooting (Corporate Network / Proxy Issues)
 

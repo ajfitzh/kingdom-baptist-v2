@@ -1,17 +1,7 @@
-import { getSermons, Sermon } from '@/lib/baserow';
+import { getSermons, sermonDetails, Sermon } from '@/lib/baserow';
+import { youtubeEmbedUrl } from '@/lib/youtube-metadata.mjs';
 
 export const dynamic = 'force-dynamic';
-
-// Helper to get the video ID so we can embed it
-function getYoutubeEmbedUrl(url: string) {
-  try {
-    const videoId = url.split('v=')[1]?.split('&')[0];
-    return videoId ? `https://www.youtube.com/embed/${videoId}` : null;
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  } catch (e) {
-    return null;
-  }
-}
 
 export default async function MediaPage() {
   let sermons: Sermon[] = [];
@@ -32,15 +22,15 @@ export default async function MediaPage() {
       <div className="max-w-6xl mx-auto px-4 py-12">
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
           {sermons.map((sermon) => {
-            const embedUrl = getYoutubeEmbedUrl(sermon.Video_URL);
-            
+            const embedUrl = youtubeEmbedUrl(sermon.Video_URL);
+
             return (
               <div key={sermon.id} className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
-                {/* Video Player */}
                 <div className="aspect-video bg-slate-100">
                   {embedUrl ? (
                     <iframe
                       src={embedUrl}
+                      title={sermon.Title}
                       className="w-full h-full"
                       allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                       allowFullScreen
@@ -52,14 +42,18 @@ export default async function MediaPage() {
                   )}
                 </div>
 
-                {/* Details */}
                 <div className="p-6 flex-1 flex flex-col">
+                  {sermon.Series && (
+                    <div className="text-xs font-bold uppercase tracking-wide text-blue-600 mb-2">{sermon.Series}</div>
+                  )}
                   <h3 className="text-lg font-bold text-slate-900 mb-2 line-clamp-2">
                     {sermon.Title}
                   </h3>
-                  <div className="mt-auto pt-4 border-t border-slate-100 flex justify-between text-sm text-slate-500">
-                    <span>{new Date(sermon.Date).toLocaleDateString()}</span>
-                    <span>{sermon.Speaker}</span>
+                  {sermon.Kind === "livestream" && (
+                    <p className="text-xs font-semibold uppercase tracking-wide text-slate-400 mb-2">Livestream</p>
+                  )}
+                  <div className="mt-auto pt-4 border-t border-slate-100 text-sm text-slate-500">
+                    {sermonDetails(sermon)}
                   </div>
                 </div>
               </div>

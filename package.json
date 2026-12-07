@@ -8,7 +8,9 @@
     "build": "next build",
     "postinstall": "node scripts/prisma-generate.mjs",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "import:baserow": "node scripts/import-baserow.mjs",
+    "sync:youtube": "node scripts/sync-youtube.mjs"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",

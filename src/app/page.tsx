@@ -1,7 +1,7 @@
 // app/page.tsx
 export const dynamic = 'force-dynamic';
 
-import { getSermons, getEvents, Sermon, ChurchEvent } from '@/lib/baserow';
+import { getSermons, getEvents, sermonDetails, Sermon, ChurchEvent } from '@/lib/baserow';
 import Link from 'next/link';
 import Image from 'next/image';
 
@@ -78,8 +78,11 @@ export default async function Home() {
                 {latestSermon ? latestSermon.Title : "Latest message coming soon"}
               </h2>
               <p className="text-slate-500 mb-6">
-                {latestSermon ? `${new Date(latestSermon.Date).toLocaleDateString()} • ${latestSermon.Speaker}` : "New sermons will appear here after they are published."}
+                {latestSermon ? sermonDetails(latestSermon) || "Sunday Worship" : "New sermons will appear here after they are published."}
               </p>
+              {latestSermon?.Series && (
+                <p className="text-sm text-slate-500 mb-6 -mt-4">{latestSermon.Series}</p>
+              )}
               <div className="flex gap-3">
                 {latestSermon?.Video_URL && (
                   <a href={latestSermon.Video_URL} target="_blank" className="px-6 py-2 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 transition">
