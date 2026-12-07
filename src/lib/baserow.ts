@@ -17,7 +17,7 @@ export function sermonDetails(sermon: Sermon): string {
   const date = new Date(sermon.Date);
   const dateLabel = Number.isNaN(date.getTime())
     ? ""
-    : date.toLocaleDateString("en-US", { timeZone: "America/New_York" });
+    : date.toLocaleDateString("en-US", { timeZone: "UTC" });
   return [dateLabel, sermon.Speaker, sermon.Scripture].filter(Boolean).join(" • ");
 }
 
