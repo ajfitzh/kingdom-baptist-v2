@@ -49,26 +49,11 @@ export default function About() {
 
         {/* MINISTRY TEAM GRID */}
         <h3 className="text-xl font-bold text-gray-900 mb-6 text-center">Ministry Team Leaders</h3>
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
-          
-          <div className="bg-white p-4 rounded-lg border border-gray-100 shadow-sm">
-            <strong className="block text-blue-900">Tom Sellers</strong>
-            <span className="text-sm text-gray-500">Adult Sunday School</span>
-          </div>
+        <div className="grid sm:grid-cols-2 gap-4">
 
           <div className="bg-white p-4 rounded-lg border border-gray-100 shadow-sm">
             <strong className="block text-blue-900">Dan & Michelle Sanchez</strong>
             <span className="text-sm text-gray-500">Youth Ministry</span>
-          </div>
-
-          <div className="bg-white p-4 rounded-lg border border-gray-100 shadow-sm">
-            <strong className="block text-blue-900">Charlene Henderson</strong>
-            <span className="text-sm text-gray-500">Ladies Ministry</span>
-          </div>
-
-          <div className="bg-white p-4 rounded-lg border border-gray-100 shadow-sm">
-            <strong className="block text-blue-900">Gloria Payne</strong>
-            <span className="text-sm text-gray-500">Pianist & Senior Saints</span>
           </div>
 
           <div className="bg-white p-4 rounded-lg border border-gray-100 shadow-sm">
@@ -81,7 +66,7 @@ export default function About() {
             <span className="text-sm text-gray-500">Video Ministry</span>
           </div>
 
-           <div className="bg-white p-4 rounded-lg border border-gray-100 shadow-sm">
+          <div className="bg-white p-4 rounded-lg border border-gray-100 shadow-sm">
             <strong className="block text-blue-900">Caleb Williams</strong>
             <span className="text-sm text-gray-500">Audio Ministry</span>
           </div>
