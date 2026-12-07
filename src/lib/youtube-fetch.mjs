@@ -2,30 +2,44 @@ export const DEFAULT_CHANNEL_ID = "UCs8rpwo5aBkoxPLdz5qNjRg";
 
 const API = "https://www.googleapis.com/youtube/v3";
 
-export async function fetchChannelVideos({ apiKey, channelId = DEFAULT_CHANNEL_ID } = {}) {
-  if (!apiKey) {
-    const videos = await fetchRssVideos(channelId);
+export async function fetchChannelVideos({ apiKey, channelId = DEFAULT_CHANNEL_ID, onApiError = "throw" } = {}) {
+  if (!apiKey) return rssListing(channelId, missingKeyNotice());
+
+  try {
+    const uploads = await uploadsPlaylistId(apiKey, channelId);
+    const playlistIds = await listPlaylistVideoIds(apiKey, uploads);
+    const liveIds = await searchBroadcastIds(apiKey, channelId);
+    const ids = [...new Set([...playlistIds, ...liveIds])];
+    const videos = await listVideoDetails(apiKey, ids);
+
     return {
-      mode: "rss",
-      partial: true,
+      mode: "api",
+      partial: false,
       channelId,
       videos,
-      notice: "YOUTUBE_API_KEY is not set, so only the latest 15 public videos were read. A full backfill needs a YouTube Data API key.",
+      notice: null,
     };
+  } catch (error) {
+    if (onApiError !== "rss") throw error;
+    return rssListing(channelId, failedApiNotice());
   }
+}
 
-  const uploads = await uploadsPlaylistId(apiKey, channelId);
-  const playlistIds = await listPlaylistVideoIds(apiKey, uploads);
-  const liveIds = await searchBroadcastIds(apiKey, channelId);
-  const ids = [...new Set([...playlistIds, ...liveIds])];
-  const videos = await listVideoDetails(apiKey, ids);
+export function missingKeyNotice() {
+  return "YOUTUBE_API_KEY is not set, so only the latest 15 public videos were read. Sermons missing from that list were left unchanged.";
+}
 
+export function failedApiNotice() {
+  return "YouTube API request failed, so only the latest 15 public videos were read. Sermons missing from that list were left unchanged.";
+}
+
+async function rssListing(channelId, notice) {
   return {
-    mode: "api",
-    partial: false,
+    mode: "rss",
+    partial: true,
     channelId,
-    videos,
-    notice: null,
+    videos: await fetchRssVideos(channelId),
+    notice,
   };
 }
 

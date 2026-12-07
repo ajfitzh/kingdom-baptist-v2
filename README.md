@@ -115,7 +115,7 @@ Do these steps before setting `DATABASE_URL` on Vercel. Until that variable is s
 
 6. Redeploy. A daily cron calls `/api/cron/youtube-sync` at 18:15 UTC. Vercel sends `Authorization: Bearer $CRON_SECRET` when that variable exists.
 
-Without `YOUTUBE_API_KEY`, the sync falls back to the channel RSS feed. That feed only has the latest 15 videos, so it cannot backfill the channel.
+Without `YOUTUBE_API_KEY`, or when the YouTube API request fails, the sync reads the channel RSS feed and logs that it did. That feed only has the latest 15 videos, so it cannot backfill the channel. A partial list never unlinks, deletes, hides, or re-dates a sermon it did not see. Only a complete API listing may drop a video that is missing or aired on a different day.
 
 A hand edit in Prisma Studio is kept. The sync stores the last text it wrote; if a column differs from that snapshot, the next sync does not overwrite it. New videos still get a title of "Sunday Worship" when YouTube only says "KBC".
 

@@ -225,6 +225,126 @@ test("a date with two full services is logged instead of merged", () => {
   assert.deepEqual(result.log.conflicts[0].videos.sort(), ["partA0000001", "partB0000001"]);
 });
 
+test("a partial fetch does not unlink, delete, hide, or re-date sermons it did not see", () => {
+  const sermons = [
+    sermon({
+      id: 1,
+      title: "The Joy of Giving",
+      date: "2023-07-23",
+      baserowId: 4,
+      series: "Giving Series",
+      speaker: "Pastor Jonathan",
+      youtubeVideoId: "joyVid000001",
+      videoUrl: "https://www.youtube.com/watch?v=joyVid000001",
+      source: "baserow",
+      syncedTitle: "The Joy of Giving",
+      syncedDate: new Date("2023-07-23T12:00:00.000Z"),
+    }),
+    sermon({
+      id: 2,
+      title: "End Times (Dispensation) October 18, 2020",
+      date: "2020-10-18",
+      youtubeVideoId: "RcRDtsoWExA",
+      videoUrl: "https://www.youtube.com/watch?v=RcRDtsoWExA",
+      source: "youtube",
+      syncedTitle: "End Times (Dispensation) October 18, 2020",
+      syncedDate: new Date("2020-10-18T12:00:00.000Z"),
+    }),
+    sermon({
+      id: 3,
+      title: "The Power of Grace",
+      date: "2023-03-12",
+      baserowId: 5,
+      speaker: "Pastor Jonathan",
+      youtubeVideoId: "hHq02y6JUbg",
+      videoUrl: "https://www.youtube.com/watch?v=hHq02y6JUbg",
+      source: "baserow",
+      syncedTitle: "The Power of Grace",
+      syncedDate: new Date("2023-03-12T12:00:00.000Z"),
+    }),
+    sermon({
+      id: 4,
+      title: "Sunday Worship",
+      date: "2026-12-06",
+      youtubeVideoId: "sameDayOld01",
+      videoUrl: "https://www.youtube.com/watch?v=sameDayOld01",
+      source: "youtube",
+      kind: "livestream",
+      syncedTitle: "Sunday Worship",
+    }),
+    sermon({
+      id: 5,
+      title: "Walking in Faith",
+      date: "2026-12-06",
+      baserowId: 9,
+      videoUrl: "https://example.com/sermons/faith",
+      source: "baserow",
+    }),
+  ];
+  const videos = [
+    upload("hHq02y6JUbg", "2026-02-08T15:00:00.000Z", 46 * 60),
+    upload("latestDec6Vid", "2026-12-06T15:30:00.000Z", 58 * 60),
+  ];
+
+  const partial = reconcileSermons({ sermons, videos, now: NOW, complete: false });
+
+  const joy = partial.sermons.find((row) => row.id === 1);
+  assert.equal(joy.youtubeVideoId, "joyVid000001");
+  assert.equal(joy.videoUrl, "https://www.youtube.com/watch?v=joyVid000001");
+  assert.equal(joy.title, "The Joy of Giving");
+  assert.equal(dateOnly(joy.date), "2023-07-23");
+  assert.equal(joy.kind, "video");
+
+  const endTimes = partial.sermons.find((row) => row.id === 2);
+  assert.equal(endTimes.youtubeVideoId, "RcRDtsoWExA");
+  assert.equal(endTimes.title, "End Times (Dispensation) October 18, 2020");
+  assert.equal(dateOnly(endTimes.date), "2020-10-18");
+  assert.equal(endTimes.kind, "video");
+
+  const grace = partial.sermons.find((row) => row.id === 3);
+  assert.equal(grace.youtubeVideoId, "hHq02y6JUbg");
+  assert.equal(grace.videoUrl, "https://www.youtube.com/watch?v=hHq02y6JUbg");
+  assert.equal(grace.title, "The Power of Grace");
+  assert.equal(dateOnly(grace.date), "2023-03-12");
+
+  const sameDay = partial.sermons.find((row) => row.id === 4);
+  assert.equal(sameDay.title, "Sunday Worship");
+  assert.equal(sameDay.kind, "livestream");
+  assert.equal(dateOnly(sameDay.date), "2026-12-06");
+
+  const placeholder = partial.sermons.find((row) => row.id === 5);
+  assert.equal(placeholder.youtubeVideoId, null);
+  assert.equal(placeholder.videoUrl, "https://example.com/sermons/faith");
+  assert.equal(partial.sermons.some((row) => row.youtubeVideoId === "latestDec6Vid"), true);
+  assert.equal(partial.sermons.filter((row) => row.id === 4).length, 1);
+
+  assert.equal(partial.log.unlinked.length, 0);
+  assert.equal(partial.log.merged.length, 0);
+  assert.equal(partial.log.clips.length, 0);
+  assert.equal(partial.log.hidden.includes("joyVid000001"), false);
+  assert.equal(partial.log.hidden.includes("RcRDtsoWExA"), false);
+
+  const full = reconcileSermons({
+    sermons: [
+      sermon({
+        id: 3,
+        title: "The Power of Grace",
+        date: "2023-03-12",
+        baserowId: 5,
+        speaker: "Pastor Jonathan",
+        youtubeVideoId: "hHq02y6JUbg",
+        videoUrl: "https://www.youtube.com/watch?v=hHq02y6JUbg",
+        source: "baserow",
+      }),
+    ],
+    videos: [upload("hHq02y6JUbg", "2026-02-08T15:00:00.000Z", 46 * 60)],
+    now: NOW,
+    complete: true,
+  });
+  assert.equal(full.sermons.find((row) => row.baserowId === 5).youtubeVideoId, null);
+  assert.ok(full.log.unlinked.some((item) => item.youtubeVideoId === "hHq02y6JUbg" && item.reason === "date-mismatch"));
+});
+
 function sermon(overrides) {
   return {
     title: "Sunday Worship",

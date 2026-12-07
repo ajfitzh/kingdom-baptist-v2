@@ -26,13 +26,15 @@ export async function syncYoutubeSermons(prisma, options = {}) {
   const channelId = options.channelId || process.env.YOUTUBE_CHANNEL_ID || DEFAULT_CHANNEL_ID;
   const apiKey = options.apiKey ?? process.env.YOUTUBE_API_KEY ?? "";
   const timeZone = options.timeZone || process.env.CHURCH_TIMEZONE || "America/New_York";
-  const fetched = await fetchChannelVideos({ apiKey, channelId });
+  const fetched = await fetchChannelVideos({ apiKey, channelId, onApiError: "rss" });
   const before = await prisma.sermon.findMany();
+  const complete = fetched.mode === "api" && fetched.partial !== true;
   const { sermons, log } = reconcileSermons({
     sermons: before,
     videos: fetched.videos,
     now: options.now,
     timeZone,
+    complete,
   });
 
   await applyReconcile(prisma, before, sermons);
@@ -44,7 +46,7 @@ export async function syncYoutubeSermons(prisma, options = {}) {
   return {
     mode: fetched.mode,
     partial: fetched.partial,
-    notice: fetched.notice,
+    notice: partialSyncNotice({ mode: fetched.mode, partial: fetched.partial, notice: fetched.notice }),
     channelId,
     fetched: fetched.videos.length,
     hidden: log.hidden,
@@ -107,6 +109,11 @@ function sermonData(row) {
 function sameSermon(before, after) {
   if (!before) return false;
   return PERSISTED_FIELDS.every((field) => sameValue(before[field], after[field]));
+}
+
+export function partialSyncNotice(result) {
+  if (!result || (result.mode !== "rss" && result.partial !== true)) return null;
+  return result.notice || "YouTube sync read a partial video list. Sermons missing from that list were left unchanged.";
 }
 
 function sameValue(left, right) {

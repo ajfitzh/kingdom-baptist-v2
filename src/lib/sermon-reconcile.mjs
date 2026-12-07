@@ -12,26 +12,32 @@ import {
 const SHORT_CLIP_SECONDS = 15 * 60;
 const MAIN_SERVICE_SECONDS = 20 * 60;
 
-export function reconcileSermons({ sermons, videos, now = new Date(), timeZone = "America/New_York" }) {
+export function reconcileSermons({ sermons, videos, now = new Date(), timeZone = "America/New_York", complete = true }) {
   const rows = sermons.map((sermon) => ({ ...sermon }));
   const log = { hidden: [], unlinked: [], clips: [], retitled: [], merged: [], conflicts: [], unmatched: [] };
   let tempId = -1;
   const prepared = videos.map((video) => prepareVideo(video, now, timeZone));
+  const seen = new Set(prepared.map((video) => video.youtubeVideoId));
 
-  for (const row of rows) {
-    if (!isBaserowRow(row) || !row.youtubeVideoId) continue;
-    const video = prepared.find((item) => item.youtubeVideoId === row.youtubeVideoId);
-    const trustworthy = video && video.status === "aired" && dateKey(row.date) === video.dateKey;
-    if (trustworthy) continue;
-    log.unlinked.push({
-      sermonId: row.id,
-      title: row.title,
-      youtubeVideoId: row.youtubeVideoId,
-      reason: !video ? "missing" : video.status !== "aired" ? video.status : "date-mismatch",
-    });
-    if (youtubeVideoId(row.videoUrl)) row.videoUrl = null;
-    row.youtubeVideoId = null;
-    row.syncedVideoUrl = null;
+  // Absence only means "this video is gone" when the listing is the whole channel.
+  // RSS and a failed API call return a slice, and a missing id in that slice must
+  // not clear a sermon the fetch never saw.
+  if (complete) {
+    for (const row of rows) {
+      if (!isBaserowRow(row) || !row.youtubeVideoId) continue;
+      const video = prepared.find((item) => item.youtubeVideoId === row.youtubeVideoId);
+      const trustworthy = video && video.status === "aired" && dateKey(row.date) === video.dateKey;
+      if (trustworthy) continue;
+      log.unlinked.push({
+        sermonId: row.id,
+        title: row.title,
+        youtubeVideoId: row.youtubeVideoId,
+        reason: !video ? "missing" : video.status !== "aired" ? video.status : "date-mismatch",
+      });
+      if (youtubeVideoId(row.videoUrl)) row.videoUrl = null;
+      row.youtubeVideoId = null;
+      row.syncedVideoUrl = null;
+    }
   }
 
   for (const video of prepared) {
@@ -40,6 +46,8 @@ export function reconcileSermons({ sermons, videos, now = new Date(), timeZone =
       row = blankSermon(tempId, video);
       tempId -= 1;
       rows.push(row);
+    } else if (!complete && isBaserowRow(row)) {
+      continue;
     }
 
     if (video.status !== "aired") {
@@ -65,7 +73,12 @@ export function reconcileSermons({ sermons, videos, now = new Date(), timeZone =
     row.youtubeVideoId = video.youtubeVideoId;
   }
 
-  const youtubeRows = rows.filter((row) => row.youtubeVideoId && row.kind !== "upcoming" && !isBaserowRow(row));
+  const youtubeRows = rows.filter((row) =>
+    row.youtubeVideoId &&
+    row.kind !== "upcoming" &&
+    !isBaserowRow(row) &&
+    (complete || seen.has(row.youtubeVideoId))
+  );
   for (const group of groupBy(youtubeRows, (row) => dateKey(row.date))) {
     if (group.length < 2) continue;
     const longest = Math.max(...group.map((row) => row.durationSeconds ?? 0));
@@ -103,56 +116,58 @@ export function reconcileSermons({ sermons, videos, now = new Date(), timeZone =
     });
   }
 
-  for (const row of rows.filter(isBaserowRow)) {
-    if (row.youtubeVideoId && !isPlaceholderUrl(row.videoUrl)) continue;
-    const candidates = rows.filter((item) =>
-      item.id !== row.id &&
-      !isBaserowRow(item) &&
-      item.youtubeVideoId &&
-      item.kind !== "upcoming" &&
-      item.kind !== "clip" &&
-      dateKey(item.date) === dateKey(row.date)
-    );
-    if (candidates.length === 1) {
-      const chosen = candidates[0];
-      const merged = mergeSyncedSermon(
-        { ...row, videoUrl: isPlaceholderUrl(row.videoUrl) ? null : row.videoUrl, syncedVideoUrl: null },
-        {
-          title: chosen.title,
-          speaker: chosen.speaker,
-          date: chosen.date,
-          scripture: chosen.scripture,
-          series: chosen.series,
-          description: chosen.description,
-          videoUrl: chosen.videoUrl,
-          youtubeVideoId: chosen.youtubeVideoId,
-          kind: chosen.kind,
-        },
+  if (complete) {
+    for (const row of rows.filter(isBaserowRow)) {
+      if (row.youtubeVideoId && !isPlaceholderUrl(row.videoUrl)) continue;
+      const candidates = rows.filter((item) =>
+        item.id !== row.id &&
+        !isBaserowRow(item) &&
+        item.youtubeVideoId &&
+        item.kind !== "upcoming" &&
+        item.kind !== "clip" &&
+        dateKey(item.date) === dateKey(row.date)
       );
-      Object.assign(row, merged.data, {
-        title: row.title,
-        speaker: row.speaker,
-        series: row.series,
-        scripture: row.scripture,
-        date: row.date,
-        youtubeVideoId: chosen.youtubeVideoId,
-        videoUrl: chosen.videoUrl || youtubeWatchUrl(chosen.youtubeVideoId),
-        kind: chosen.kind === "livestream" ? "livestream" : "video",
-        source: "baserow",
-        baserowId: row.baserowId,
-        syncedTitle: chosen.syncedTitle || chosen.title,
-      });
-      log.merged.push({ title: row.title, date: dateKey(row.date), youtubeVideoId: chosen.youtubeVideoId });
-      const index = rows.findIndex((item) => item.id === chosen.id);
-      if (index >= 0) rows.splice(index, 1);
-    } else if (candidates.length > 1) {
-      log.conflicts.push({
-        title: row.title,
-        date: dateKey(row.date),
-        videos: candidates.map((item) => item.youtubeVideoId),
-      });
-    } else {
-      log.unmatched.push({ title: row.title, date: dateKey(row.date) });
+      if (candidates.length === 1) {
+        const chosen = candidates[0];
+        const merged = mergeSyncedSermon(
+          { ...row, videoUrl: isPlaceholderUrl(row.videoUrl) ? null : row.videoUrl, syncedVideoUrl: null },
+          {
+            title: chosen.title,
+            speaker: chosen.speaker,
+            date: chosen.date,
+            scripture: chosen.scripture,
+            series: chosen.series,
+            description: chosen.description,
+            videoUrl: chosen.videoUrl,
+            youtubeVideoId: chosen.youtubeVideoId,
+            kind: chosen.kind,
+          },
+        );
+        Object.assign(row, merged.data, {
+          title: row.title,
+          speaker: row.speaker,
+          series: row.series,
+          scripture: row.scripture,
+          date: row.date,
+          youtubeVideoId: chosen.youtubeVideoId,
+          videoUrl: chosen.videoUrl || youtubeWatchUrl(chosen.youtubeVideoId),
+          kind: chosen.kind === "livestream" ? "livestream" : "video",
+          source: "baserow",
+          baserowId: row.baserowId,
+          syncedTitle: chosen.syncedTitle || chosen.title,
+        });
+        log.merged.push({ title: row.title, date: dateKey(row.date), youtubeVideoId: chosen.youtubeVideoId });
+        const index = rows.findIndex((item) => item.id === chosen.id);
+        if (index >= 0) rows.splice(index, 1);
+      } else if (candidates.length > 1) {
+        log.conflicts.push({
+          title: row.title,
+          date: dateKey(row.date),
+          videos: candidates.map((item) => item.youtubeVideoId),
+        });
+      } else {
+        log.unmatched.push({ title: row.title, date: dateKey(row.date) });
+      }
     }
   }
 

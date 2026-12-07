@@ -1,6 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { PrismaClient } from "@prisma/client";
-import { syncYoutubeSermons } from "@/lib/sync-youtube.mjs";
+import { partialSyncNotice, syncYoutubeSermons } from "@/lib/sync-youtube.mjs";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -21,6 +21,8 @@ export async function GET(request: Request) {
   const prisma = new PrismaClient();
   try {
     const result = await syncYoutubeSermons(prisma);
+    const notice = partialSyncNotice(result);
+    if (notice) console.log(notice);
     return Response.json({ ok: true, ...result });
   } catch (error) {
     const message = error instanceof Error ? error.message : "YouTube sync failed";
