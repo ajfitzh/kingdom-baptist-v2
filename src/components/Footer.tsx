@@ -2,6 +2,7 @@ export default function Footer() {
   return (
     <footer className="bg-slate-900 text-slate-400 py-12 border-t border-slate-800">
       <div className="max-w-4xl mx-auto px-4 text-center">
+        <img src="/crown.svg" alt="" className="mx-auto mb-5 h-10 w-auto" />
         <h4 className="text-white font-bold uppercase tracking-widest text-sm mb-6">Our Mission</h4>
         <blockquote className="font-serif italic text-xl text-slate-300 mb-8">
           &ldquo;To demonstrate that love by making disciples of all nations for His kingdom and glory.&quot;

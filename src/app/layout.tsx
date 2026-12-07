@@ -10,6 +10,11 @@ const inter = Inter({ subsets: ["latin"] });
 export const metadata: Metadata = {
   title: "Kingdom Baptist Church",
   description: "Making disciples in Fredericksburg, VA",
+  openGraph: {
+    title: "Kingdom Baptist Church",
+    description: "Making disciples in Fredericksburg, VA",
+    siteName: "Kingdom Baptist Church",
+  },
 };
 
 export default function RootLayout({

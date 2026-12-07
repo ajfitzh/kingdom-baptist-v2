@@ -11,7 +11,8 @@ export default function Navbar() {
       <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
         
         {/* LOGO */}
-        <Link href="/" className="font-bold text-xl tracking-tight text-blue-900" onClick={() => setIsOpen(false)}>
+        <Link href="/" className="flex items-center gap-2.5 font-bold text-xl tracking-tight text-blue-900" onClick={() => setIsOpen(false)}>
+          <img src="/crown.svg" alt="" className="h-8 w-auto" />
           Kingdom Baptist
         </Link>
 
