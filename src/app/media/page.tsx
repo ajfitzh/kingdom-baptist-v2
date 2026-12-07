@@ -1,5 +1,7 @@
 import { getSermons, Sermon } from '@/lib/baserow';
 
+export const dynamic = 'force-dynamic';
+
 // Helper to get the video ID so we can embed it
 function getYoutubeEmbedUrl(url: string) {
   try {
@@ -67,7 +69,7 @@ export default async function MediaPage() {
 
         {sermons.length === 0 && (
           <div className="text-center py-20 text-slate-500">
-            No sermons found. Check your Baserow database!
+            No sermons have been posted yet.
           </div>
         )}
       </div>

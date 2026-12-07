@@ -75,10 +75,10 @@ export default async function Home() {
             <div className="p-6 md:p-8 flex-1 flex flex-col justify-center">
               <div className="uppercase tracking-wider text-xs font-bold text-blue-600 mb-2">Latest Message</div>
               <h2 className="text-2xl font-bold mb-2">
-                {latestSermon ? latestSermon.Title : "Loading Sermon..."}
+                {latestSermon ? latestSermon.Title : "Latest message coming soon"}
               </h2>
               <p className="text-slate-500 mb-6">
-                {latestSermon ? `${new Date(latestSermon.Date).toLocaleDateString()} • ${latestSermon.Speaker}` : "Please wait..."}
+                {latestSermon ? `${new Date(latestSermon.Date).toLocaleDateString()} • ${latestSermon.Speaker}` : "New sermons will appear here after they are published."}
               </p>
               <div className="flex gap-3">
                 {latestSermon?.Video_URL && (
