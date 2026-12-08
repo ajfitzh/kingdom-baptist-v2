@@ -1,3 +1,5 @@
+import { churchCalendarDate } from "@/lib/youtube-metadata.mjs";
+
 const globalForPrisma = globalThis as unknown as {
   prisma?: import("@prisma/client").PrismaClient;
 };
@@ -8,6 +10,17 @@ export interface Sermon {
   Date: string;
   Speaker: string;
   Video_URL: string;
+  Scripture: string;
+  Series: string;
+  Kind: string;
+}
+
+export function sermonDetails(sermon: Sermon): string {
+  const date = new Date(sermon.Date);
+  const dateLabel = Number.isNaN(date.getTime())
+    ? ""
+    : date.toLocaleDateString("en-US", { timeZone: "UTC" });
+  return [dateLabel, sermon.Speaker, sermon.Scripture].filter(Boolean).join(" • ");
 }
 
 export interface ChurchEvent {
@@ -26,6 +39,10 @@ type BaserowSermon = {
   Date?: string;
   Speaker?: { value?: string } | string | null;
   Video_URL?: string | null;
+  "Video URL"?: string | null;
+  "YouTube URL"?: string | null;
+  Scripture?: string | null;
+  Series?: string | null;
 };
 
 type BaserowEvent = {
@@ -61,19 +78,24 @@ async function baserowRows<T>(tableId: string | undefined, orderBy: string): Pro
   const token = process.env.BASEROW_TOKEN;
   if (!token || !tableId) return null;
 
-  const url = `https://api.baserow.io/api/database/rows/table/${encodeURIComponent(tableId)}/?user_field_names=true&order_by=${encodeURIComponent(orderBy)}`;
-  const response = await fetch(url, {
-    headers: { Authorization: `Token ${token}` },
-    cache: "no-store",
-  });
+  const rows: T[] = [];
+  let url: string | null = `https://api.baserow.io/api/database/rows/table/${encodeURIComponent(tableId)}/?user_field_names=true&size=200&order_by=${encodeURIComponent(orderBy)}`;
 
-  if (!response.ok) {
-    console.error(`Baserow request failed with status ${response.status}`);
-    return [];
+  for (let page = 0; url && page < 20; page += 1) {
+    const response = await fetch(url, {
+      headers: { Authorization: `Token ${token}` },
+      cache: "no-store",
+    });
+    if (!response.ok) {
+      console.error(`Baserow request failed with status ${response.status}`);
+      return page === 0 ? [] : rows;
+    }
+    const data = (await response.json()) as BaserowList<T> & { next?: string | null };
+    rows.push(...(data.results ?? []));
+    url = data.next || null;
   }
 
-  const data = (await response.json()) as BaserowList<T>;
-  return data.results ?? [];
+  return rows;
 }
 
 async function sermonsFromDatabase(): Promise<Sermon[]> {
@@ -81,16 +103,23 @@ async function sermonsFromDatabase(): Promise<Sermon[]> {
   if (!prisma) return [];
 
   const sermons = await prisma.sermon.findMany({
-    orderBy: { date: "desc" },
+    where: {
+      kind: { notIn: ["upcoming", "clip"] },
+      date: { lte: churchCalendarDate(new Date()) ?? new Date() },
+    },
+    orderBy: [{ date: "desc" }, { id: "desc" }],
   });
 
   return sermons.map((sermon) => ({
-    id: sermon.id,
-    Title: sermon.title,
-    Date: sermon.date.toISOString(),
-    Speaker: sermon.speaker,
-    Video_URL: sermon.videoUrl || "",
-  }));
+      id: sermon.id,
+      Title: sermon.title,
+      Date: sermon.date.toISOString(),
+      Speaker: sermon.speaker,
+      Video_URL: sermon.videoUrl || "",
+      Scripture: sermon.scripture || "",
+      Series: sermon.series || "",
+      Kind: sermon.kind || "video",
+    }));
 }
 
 async function eventsFromDatabase(): Promise<ChurchEvent[]> {
@@ -125,7 +154,10 @@ export async function getSermons(): Promise<Sermon[]> {
       Title: sermon.Title || "",
       Date: sermon.Date || "",
       Speaker: speakerName(sermon.Speaker),
-      Video_URL: sermon.Video_URL || "",
+      Video_URL: sermon.Video_URL || sermon["Video URL"] || sermon["YouTube URL"] || "",
+      Scripture: sermon.Scripture || "",
+      Series: sermon.Series || "",
+      Kind: "video",
     }));
   } catch (error) {
     logDataError("Sermons are unavailable", error);
