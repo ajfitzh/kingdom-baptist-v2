@@ -1,4 +1,8 @@
 // src/app/ministries/page.tsx
+import BrandedPanel from '@/components/BrandedPanel';
+import Image from 'next/image';
+import Link from 'next/link';
+
 export default function Ministries() {
   return (
     <div className="min-h-screen bg-white">
@@ -26,19 +30,13 @@ export default function Ministries() {
             <li className="flex items-center gap-2">✓ Age-Appropriate Worship</li>
           </ul>
         </div>
-        <div className="order-1 md:order-2 bg-gray-200 rounded-2xl aspect-video relative overflow-hidden">
-          {/* Placeholder for Kids Image */}
-          <div className="absolute inset-0 flex items-center justify-center text-gray-400">Image: Kids Ministry</div>
-        </div>
+        <BrandedPanel title="Kingdom Kids" subtitle="Nursery through 5th grade" />
       </section>
 
       {/* 2. T.A.S.K. STUDENTS */}
       <section className="py-20 px-4 bg-gray-50">
         <div className="max-w-6xl mx-auto grid md:grid-cols-2 gap-12 items-center">
-          <div className="bg-gray-200 rounded-2xl aspect-video relative overflow-hidden">
-            {/* Placeholder for Youth Image */}
-            <div className="absolute inset-0 flex items-center justify-center text-gray-400">Image: Youth Group</div>
-          </div>
+          <BrandedPanel title="T.A.S.K." subtitle="Teens Actively Serving the Kingdom" />
           <div>
             <div className="text-blue-600 font-bold uppercase tracking-wider mb-2">Grades 6-12</div>
             <h2 className="text-3xl font-bold text-gray-900 mb-4">T.A.S.K. Student Ministry</h2>
@@ -57,26 +55,37 @@ export default function Ministries() {
 
       {/* 3. ADULTS (Men & Women Combined) */}
       <section className="py-20 px-4 max-w-6xl mx-auto">
-        <div className="text-center mb-16">
+        <div className="text-center mb-8">
           <h2 className="text-3xl font-bold text-gray-900">Adult Discipleship</h2>
           <p className="text-gray-500 mt-2">Iron sharpening iron.</p>
+        </div>
+        <div className="relative mb-16 aspect-[16/7] overflow-hidden rounded-2xl">
+          <Image
+            src="/worship-pulpit.jpg"
+            alt="Pastor Jonathan at the pulpit in the Kingdom Baptist sanctuary, with a wooden cross and purple drape behind him"
+            fill
+            className="object-cover"
+            sizes="(min-width: 1024px) 1100px, 100vw"
+          />
         </div>
         
         <div className="grid md:grid-cols-2 gap-8">
           {/* Men's Card */}
           <div className="border border-gray-200 rounded-xl p-8 hover:shadow-lg transition">
             <h3 className="text-xl font-bold mb-3">Men's Ministry</h3>
-            <p className="text-gray-600">
+            <p className="text-gray-600 mb-6">
               Monthly prayer breakfasts and Bible studies designed to help men lead their families and serve their community.
             </p>
+            <Link href="/events" className="inline-flex min-h-11 items-center font-semibold text-blue-700 hover:underline">See Upcoming Events</Link>
           </div>
 
           {/* Women's Card */}
           <div className="border border-gray-200 rounded-xl p-8 hover:shadow-lg transition">
             <h3 className="text-xl font-bold mb-3">Women's Ministry</h3>
-            <p className="text-gray-600">
+            <p className="text-gray-600 mb-6">
               A community of women growing together through the Word. We host seasonal retreats, book clubs, and weekly prayer groups.
             </p>
+            <Link href="/events" className="inline-flex min-h-11 items-center font-semibold text-blue-700 hover:underline">See Upcoming Events</Link>
           </div>
         </div>
       </section>

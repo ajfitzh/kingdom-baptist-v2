@@ -1,4 +1,6 @@
 
+import ContactForm from "@/components/ContactForm";
+
 export default function ConnectPage() {
   return (
     <div className="min-h-screen bg-slate-50">
@@ -77,38 +79,7 @@ export default function ConnectPage() {
             </p>
           </div>
 
-          {/* NOTE: Since we don't have a backend yet, we use a simple "mailto" form.
-            This opens the user's email client with the message pre-filled.
-            It is the robust, "no-code" solution for today.
-          */}
-          <form 
-            action="mailto:info@kingdombaptist.com"
-            method="post"
-            encType="text/plain"
-            className="space-y-4"
-          >
-            <div>
-              <label htmlFor="connect-name" className="block text-sm font-bold text-slate-700 mb-1">Name</label>
-              <input id="connect-name" type="text" name="name" className="w-full min-h-11 p-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" placeholder="Your Name" />
-            </div>
-            
-            <div>
-              <label htmlFor="connect-email" className="block text-sm font-bold text-slate-700 mb-1">Email</label>
-              <input id="connect-email" type="email" name="email" className="w-full min-h-11 p-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" placeholder="your@email.com" />
-            </div>
-
-            <div>
-              <label htmlFor="connect-message" className="block text-sm font-bold text-slate-700 mb-1">Message</label>
-              <textarea id="connect-message" name="message" rows={4} className="w-full p-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" placeholder="I'm planning to visit this Sunday..."></textarea>
-            </div>
-
-            <button type="submit" className="w-full min-h-11 bg-blue-600 text-white font-bold py-3 rounded-lg hover:bg-blue-700 transition">
-              Send Message
-            </button>
-            <p className="text-xs text-center text-slate-400 mt-2">
-              This will open your email app to send the message.
-            </p>
-          </form>
+          <ContactForm />
         </div>
 
       </div>

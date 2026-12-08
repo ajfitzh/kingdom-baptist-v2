@@ -124,8 +124,9 @@ export default async function Home() {
 
           {/* Card 2: UPCOMING EVENTS (Takes up 1 column) */}
           <div className="bg-white rounded-2xl shadow-xl border border-slate-100 p-6">
-            <h3 className="text-lg font-bold border-b border-slate-100 pb-4 mb-4">
-              Happening Soon
+            <h3 className="text-lg font-bold border-b border-slate-100 pb-4 mb-4 flex items-center justify-between gap-3">
+              <span>Happening Soon</span>
+              <Link href="/events" className="inline-flex min-h-11 min-w-11 items-center justify-center px-2 text-xs font-semibold text-blue-700">View all</Link>
             </h3>
             <div className="space-y-4">
               {upcomingEvents.length > 0 ? upcomingEvents.map((event) => (
