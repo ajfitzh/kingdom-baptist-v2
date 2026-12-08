@@ -81,7 +81,8 @@ export default function GivePage() {
             <a 
               href="https://www.paypal.com/donate/?hosted_button_id=JX5GL9LXK9X58" 
               target="_blank"
-              className="block w-full bg-[#0070BA] hover:bg-[#003087] text-white font-bold py-4 rounded-xl transition shadow-lg shadow-blue-200"
+              rel="noopener"
+              className="flex items-center justify-center min-h-11 w-full bg-[#0070BA] hover:bg-[#003087] text-white font-bold py-4 rounded-xl transition shadow-lg shadow-blue-200"
             >
               Donate via PayPal →
             </a>
