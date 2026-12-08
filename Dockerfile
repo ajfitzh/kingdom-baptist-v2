@@ -1,8 +1,12 @@
 FROM node:20-alpine
 WORKDIR /app
 
-# 1. Copy package.json AND your JFrog auth configuration
+# 1. Copy package.json, the Prisma schema, and your JFrog auth configuration.
+#    The schema and generate script have to be present so postinstall can
+#    generate the client. .npmrc is required for installs behind the Navy proxy.
 COPY package.json ./
+COPY prisma ./prisma
+COPY scripts ./scripts
 COPY .npmrc ./
 
 # 2. Disable strict SSL for the JFrog proxy substitution
@@ -17,8 +21,7 @@ RUN rm -f .npmrc
 # 5. Copy the rest of the application code
 COPY . .
 
-# 6. Generate Prisma client and build
-RUN npx prisma generate
+# 6. Generate Prisma client (no database connection) and build
 RUN npm run build
 
 EXPOSE 3000

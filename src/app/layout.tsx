@@ -10,6 +10,11 @@ const inter = Inter({ subsets: ["latin"] });
 export const metadata: Metadata = {
   title: "Kingdom Baptist Church",
   description: "Making disciples in Fredericksburg, VA",
+  openGraph: {
+    title: "Kingdom Baptist Church",
+    description: "Making disciples in Fredericksburg, VA",
+    siteName: "Kingdom Baptist Church",
+  },
 };
 
 export default function RootLayout({
@@ -20,9 +25,11 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className={inter.className}>
-        <Navbar /> {/* <--- Stays here forever */}
-        {children} {/* <--- This is where page.tsx / about/page.tsx loads */}
-        <Footer /> {/* <--- Stays here forever */}
+        <Navbar />        {/* <--- Stays here forever */}
+        
+        {children}        {/* <--- This is where page.tsx / about/page.tsx loads */}
+        
+        <Footer />        {/* <--- Stays here forever */}
       </body>
     </html>
   );

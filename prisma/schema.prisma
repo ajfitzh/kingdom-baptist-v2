@@ -1,18 +1,37 @@
-datasource db {
-  provider = "postgresql"
+generator client {
+  provider = "prisma-client-js"
 }
 
-generator client {
-  provider = "prisma-client"
-  output = "../src/generated"
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
 }
 
 model Sermon {
-  id        Int      @id @default(autoincrement())
-  title     String
-  date      DateTime
-  speaker   String
-  videoUrl  String?
+  id                Int       @id @default(autoincrement())
+  title             String
+  date              DateTime
+  speaker           String    @default("")
+  videoUrl          String?
+  youtubeVideoId    String?   @unique
+  description       String    @default("") @db.Text
+  scripture         String?
+  series            String?
+  kind              String    @default("video")
+  baserowId         Int?      @unique
+  source            String    @default("manual")
+  syncedTitle       String?
+  syncedSpeaker     String?
+  syncedDate        DateTime?
+  syncedScripture   String?
+  syncedSeries      String?
+  syncedDescription String?   @db.Text
+  syncedVideoUrl    String?
+  lastSyncedAt      DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  @@index([date])
 }
 
 model ChurchEvent {
@@ -21,4 +40,10 @@ model ChurchEvent {
   date        DateTime
   description String
   signupLink  String?
+  baserowId   Int?     @unique
+  source      String   @default("manual")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([date])
 }
