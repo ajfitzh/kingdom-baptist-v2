@@ -2,8 +2,15 @@
 export const dynamic = 'force-dynamic';
 
 import { getSermons, getEvents, sermonDetails, Sermon, ChurchEvent } from '@/lib/baserow';
+import { youtubeVideoId, youtubeWatchUrl } from '@/lib/youtube-metadata.mjs';
 import Link from 'next/link';
 import Image from 'next/image';
+
+function messageWatchUrl(videoUrl?: string | null) {
+  const id = youtubeVideoId(videoUrl);
+  if (id) return youtubeWatchUrl(id);
+  return videoUrl || null;
+}
 
 export default async function Home() {
   // 1. Typed Variables for Safety
@@ -18,6 +25,23 @@ export default async function Home() {
   } catch (e) {
     console.error("Baserow connection failed:", e);
   }
+
+  const watchUrl = latestSermon ? messageWatchUrl(latestSermon.Video_URL) : null;
+  const thumbnail = (
+    <>
+      <Image
+        src="/pastor-preaching.jpg"
+        alt=""
+        fill
+        className="object-cover opacity-90"
+      />
+      <div className="absolute inset-0 flex items-center justify-center">
+        <div className="w-12 h-12 bg-white/20 backdrop-blur rounded-full flex items-center justify-center border border-white/50">
+          <span className="text-white text-xl ml-1" aria-hidden="true">▶</span>
+        </div>
+      </div>
+    </>
+  );
 
   return (
     <div className="min-h-screen bg-slate-50 font-sans text-slate-900">
@@ -56,21 +80,26 @@ export default async function Home() {
           {/* Card 1: LATEST SERMON (Takes up 2 columns on desktop) */}
           <div className="md:col-span-2 bg-white rounded-2xl shadow-xl border border-slate-100 overflow-hidden flex flex-col md:flex-row">
             
-            {/* SERMON THUMBNAIL (Now using the Pastor Image) */}
-            <div className="relative w-full md:w-1/3 min-h-[200px] bg-slate-900">
-               <Image 
-                 src="/pastor-preaching.jpg" 
-                 alt="Pastor Jonathan Preaching" 
-                 fill
-                 className="object-cover opacity-90"
-               />
-               {/* Play Icon Overlay */}
-               <div className="absolute inset-0 flex items-center justify-center">
-                 <div className="w-12 h-12 bg-white/20 backdrop-blur rounded-full flex items-center justify-center border border-white/50">
-                    <span className="text-white text-xl ml-1">▶</span>
-                 </div>
-               </div>
-            </div>
+            {watchUrl ? (
+              <a
+                href={watchUrl}
+                target="_blank"
+                rel="noopener"
+                aria-label={latestSermon ? `Watch ${latestSermon.Title} on YouTube` : "Watch the latest message on YouTube"}
+                className="relative block w-full md:w-1/3 min-h-[200px] bg-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+              >
+                {thumbnail}
+              </a>
+            ) : (
+              <div className="relative w-full md:w-1/3 min-h-[200px] bg-slate-900">
+                <Image
+                  src="/pastor-preaching.jpg"
+                  alt="Pastor Jonathan preaching"
+                  fill
+                  className="object-cover opacity-90"
+                />
+              </div>
+            )}
 
             <div className="p-6 md:p-8 flex-1 flex flex-col justify-center">
               <div className="uppercase tracking-wider text-xs font-bold text-blue-600 mb-2">Latest Message</div>
@@ -84,23 +113,19 @@ export default async function Home() {
                 <p className="text-sm text-slate-500 mb-6 -mt-4">{latestSermon.Series}</p>
               )}
               <div className="flex gap-3">
-                {latestSermon?.Video_URL && (
-                  <a href={latestSermon.Video_URL} target="_blank" className="px-6 py-2 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 transition">
+                {watchUrl && (
+                  <a href={watchUrl} target="_blank" rel="noopener" className="inline-flex items-center min-h-11 px-6 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 transition">
                     Watch Now
                   </a>
                 )}
-                <button className="px-6 py-2 border border-slate-300 text-slate-700 font-semibold rounded-lg hover:bg-slate-50 transition">
-                  Notes
-                </button>
               </div>
             </div>
           </div>
 
           {/* Card 2: UPCOMING EVENTS (Takes up 1 column) */}
           <div className="bg-white rounded-2xl shadow-xl border border-slate-100 p-6">
-            <h3 className="text-lg font-bold border-b border-slate-100 pb-4 mb-4 flex justify-between items-center">
-              <span>Happening Soon</span>
-              <span className="text-xs font-normal text-blue-600 cursor-pointer">View All</span>
+            <h3 className="text-lg font-bold border-b border-slate-100 pb-4 mb-4">
+              Happening Soon
             </h3>
             <div className="space-y-4">
               {upcomingEvents.length > 0 ? upcomingEvents.map((event) => (

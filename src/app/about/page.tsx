@@ -160,7 +160,7 @@ export default function About() {
 
         <div className="space-y-4">
           <details className="bg-white border border-gray-200 rounded-lg p-4 group cursor-pointer">
-            <summary className="font-bold text-gray-900 flex justify-between items-center list-none">
+            <summary className="font-bold text-gray-900 flex justify-between items-center list-none min-h-11">
               <span>The Scriptures</span>
               <span className="group-open:rotate-180 transition-transform">▼</span>
             </summary>
@@ -172,7 +172,7 @@ export default function About() {
           </details>
 
           <details className="bg-white border border-gray-200 rounded-lg p-4 group cursor-pointer">
-            <summary className="font-bold text-gray-900 flex justify-between items-center list-none">
+            <summary className="font-bold text-gray-900 flex justify-between items-center list-none min-h-11">
               <span>God</span>
               <span className="group-open:rotate-180 transition-transform">▼</span>
             </summary>
@@ -183,7 +183,7 @@ export default function About() {
           </details>
 
           <details className="bg-white border border-gray-200 rounded-lg p-4 group cursor-pointer">
-            <summary className="font-bold text-gray-900 flex justify-between items-center list-none">
+            <summary className="font-bold text-gray-900 flex justify-between items-center list-none min-h-11">
               <span>Salvation</span>
               <span className="group-open:rotate-180 transition-transform">▼</span>
             </summary>
@@ -195,7 +195,7 @@ export default function About() {
         </div>
         
         <div className="text-center mt-8">
-          <a href="https://bfm.sbc.net/bfm2000/" target="_blank" className="text-sm text-gray-400 hover:text-blue-600 transition">
+          <a href="https://bfm.sbc.net/bfm2000/" target="_blank" rel="noopener" className="inline-flex items-center min-h-11 text-sm text-gray-500 hover:text-blue-700 transition">
             Read the full Baptist Faith & Message 2000 →
           </a>
         </div>

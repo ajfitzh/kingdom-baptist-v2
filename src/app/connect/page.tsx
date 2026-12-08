@@ -30,7 +30,8 @@ export default function ConnectPage() {
                   <a 
                     href="https://www.google.com/maps/dir/?api=1&destination=1717+Stafford+Ave,+Fredericksburg,+VA+22401" 
                     target="_blank"
-                    className="text-blue-600 text-sm font-bold mt-2 inline-block hover:underline"
+                    rel="noopener"
+                    className="text-blue-600 text-sm font-bold mt-2 inline-flex items-center min-h-11 hover:underline"
                   >
                     Get Directions →
                   </a>
@@ -38,7 +39,7 @@ export default function ConnectPage() {
               </div>
 
               <div className="flex gap-4 items-start">
-                <div className="bg-blue-50 p-3 rounded-lg text-2xl">TX</div>
+                <div className="bg-blue-50 p-3 rounded-lg text-2xl" aria-hidden="true">🕙</div>
                 <div>
                   <strong className="block text-slate-900">Weekly Schedule</strong>
                   <ul className="text-slate-600 text-sm space-y-2 mt-2">
@@ -58,10 +59,10 @@ export default function ConnectPage() {
             </p>
             <div className="space-y-2">
               <p className="flex items-center gap-3 text-slate-700">
-                <span>📞</span> (540) 368-8050
+                <span aria-hidden="true">📞</span> <a href="tel:+15403688050" className="inline-flex items-center min-h-11 hover:text-blue-700">(540) 368-8050</a>
               </p>
               <p className="flex items-center gap-3 text-slate-700">
-                <span>✉️</span> <a href="mailto:info@kingdombaptist.com" className="hover:text-blue-600">info@kingdombaptist.com</a>
+                <span aria-hidden="true">✉️</span> <a href="mailto:info@kingdombaptist.com" className="inline-flex items-center min-h-11 hover:text-blue-700">info@kingdombaptist.com</a>
               </p>
             </div>
           </div>
@@ -87,21 +88,21 @@ export default function ConnectPage() {
             className="space-y-4"
           >
             <div>
-              <label className="block text-sm font-bold text-slate-700 mb-1">Name</label>
-              <input type="text" name="name" className="w-full p-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" placeholder="Your Name" />
+              <label htmlFor="connect-name" className="block text-sm font-bold text-slate-700 mb-1">Name</label>
+              <input id="connect-name" type="text" name="name" className="w-full min-h-11 p-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" placeholder="Your Name" />
             </div>
             
             <div>
-              <label className="block text-sm font-bold text-slate-700 mb-1">Email</label>
-              <input type="email" name="email" className="w-full p-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" placeholder="your@email.com" />
+              <label htmlFor="connect-email" className="block text-sm font-bold text-slate-700 mb-1">Email</label>
+              <input id="connect-email" type="email" name="email" className="w-full min-h-11 p-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" placeholder="your@email.com" />
             </div>
 
             <div>
-              <label className="block text-sm font-bold text-slate-700 mb-1">Message</label>
-              <textarea name="message" rows={4} className="w-full p-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" placeholder="I'm planning to visit this Sunday..."></textarea>
+              <label htmlFor="connect-message" className="block text-sm font-bold text-slate-700 mb-1">Message</label>
+              <textarea id="connect-message" name="message" rows={4} className="w-full p-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" placeholder="I'm planning to visit this Sunday..."></textarea>
             </div>
 
-            <button type="submit" className="w-full bg-blue-600 text-white font-bold py-3 rounded-lg hover:bg-blue-700 transition">
+            <button type="submit" className="w-full min-h-11 bg-blue-600 text-white font-bold py-3 rounded-lg hover:bg-blue-700 transition">
               Send Message
             </button>
             <p className="text-xs text-center text-slate-400 mt-2">
@@ -116,6 +117,7 @@ export default function ConnectPage() {
       <div className="w-full h-96 bg-slate-200">
         <iframe 
           src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3131.6669926442686!2d-77.48767968466645!3d38.28784497966904!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x89b6c20573e8e7c1%3A0x6d80840509657053!2s1717%20Stafford%20Ave%2C%20Fredericksburg%2C%20VA%2022401!5e0!3m2!1sen!2sus!4v1649104598000!5m2!1sen!2sus" 
+          title="Map showing Kingdom Baptist Church at 1717 Stafford Avenue, Fredericksburg"
           width="100%" 
           height="100%" 
           style={{ border: 0 }} 

@@ -1,6 +1,4 @@
 // src/app/ministries/page.tsx
-import Link from 'next/link';
-
 export default function Ministries() {
   return (
     <div className="min-h-screen bg-white">
@@ -68,19 +66,17 @@ export default function Ministries() {
           {/* Men's Card */}
           <div className="border border-gray-200 rounded-xl p-8 hover:shadow-lg transition">
             <h3 className="text-xl font-bold mb-3">Men's Ministry</h3>
-            <p className="text-gray-600 mb-6">
+            <p className="text-gray-600">
               Monthly prayer breakfasts and Bible studies designed to help men lead their families and serve their community.
             </p>
-            <Link href="/events" className="text-blue-600 font-semibold hover:underline">See Upcoming Events →</Link>
           </div>
 
           {/* Women's Card */}
           <div className="border border-gray-200 rounded-xl p-8 hover:shadow-lg transition">
             <h3 className="text-xl font-bold mb-3">Women's Ministry</h3>
-            <p className="text-gray-600 mb-6">
+            <p className="text-gray-600">
               A community of women growing together through the Word. We host seasonal retreats, book clubs, and weekly prayer groups.
             </p>
-            <Link href="/events" className="text-blue-600 font-semibold hover:underline">See Upcoming Events →</Link>
           </div>
         </div>
       </section>

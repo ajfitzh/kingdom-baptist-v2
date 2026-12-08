@@ -10,6 +10,7 @@ import {
   preferImportedValue,
   youtubeEmbedUrl,
   youtubeVideoId,
+  youtubeWatchUrl,
 } from "./youtube-metadata.mjs";
 
 test("reads youtube ids from the common url shapes", () => {
@@ -19,6 +20,7 @@ test("reads youtube ids from the common url shapes", () => {
   assert.equal(youtubeVideoId("https://www.youtube.com/live/YlhT1nQ_-eU"), "YlhT1nQ_-eU");
   assert.equal(youtubeVideoId("https://www.youtube.com/shorts/YlhT1nQ_-eU"), "YlhT1nQ_-eU");
   assert.equal(youtubeEmbedUrl("https://youtu.be/YlhT1nQ_-eU"), "https://www.youtube.com/embed/YlhT1nQ_-eU");
+  assert.equal(youtubeWatchUrl(youtubeVideoId("https://youtu.be/YlhT1nQ_-eU")), "https://www.youtube.com/watch?v=YlhT1nQ_-eU");
   assert.equal(youtubeVideoId("https://example.com/watch?v=YlhT1nQ_-eU"), null);
 });
 

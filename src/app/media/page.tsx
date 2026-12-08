@@ -1,5 +1,10 @@
 import { getSermons, sermonDetails, Sermon } from '@/lib/baserow';
-import { youtubeEmbedUrl } from '@/lib/youtube-metadata.mjs';
+import { youtubeEmbedUrl, youtubeVideoId, youtubeWatchUrl } from '@/lib/youtube-metadata.mjs';
+
+function sermonWatchUrl(videoUrl?: string | null) {
+  const id = youtubeVideoId(videoUrl);
+  return id ? youtubeWatchUrl(id) : null;
+}
 
 export const dynamic = 'force-dynamic';
 
@@ -22,6 +27,8 @@ export default async function MediaPage() {
       <div className="max-w-6xl mx-auto px-4 py-12">
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
           {sermons.map((sermon) => {
+            const videoId = youtubeVideoId(sermon.Video_URL);
+            const watchUrl = sermonWatchUrl(sermon.Video_URL);
             const embedUrl = youtubeEmbedUrl(sermon.Video_URL);
 
             return (
@@ -35,6 +42,20 @@ export default async function MediaPage() {
                       allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                       allowFullScreen
                     />
+                  ) : watchUrl && videoId ? (
+                    <a
+                      href={watchUrl}
+                      target="_blank"
+                      rel="noopener"
+                      aria-label={`Watch ${sermon.Title} on YouTube`}
+                      className="block w-full h-full"
+                    >
+                      <img
+                        src={`https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`}
+                        alt=""
+                        className="w-full h-full object-cover"
+                      />
+                    </a>
                   ) : (
                     <div className="w-full h-full flex items-center justify-center text-slate-400">
                       No Video Available
@@ -47,7 +68,18 @@ export default async function MediaPage() {
                     <div className="text-xs font-bold uppercase tracking-wide text-blue-600 mb-2">{sermon.Series}</div>
                   )}
                   <h3 className="text-lg font-bold text-slate-900 mb-2 line-clamp-2">
-                    {sermon.Title}
+                    {watchUrl ? (
+                      <a
+                        href={watchUrl}
+                        target="_blank"
+                        rel="noopener"
+                        className="hover:text-blue-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+                      >
+                        {sermon.Title}
+                      </a>
+                    ) : (
+                      sermon.Title
+                    )}
                   </h3>
                   {sermon.Kind === "livestream" && (
                     <p className="text-xs font-semibold uppercase tracking-wide text-slate-400 mb-2">Livestream</p>
