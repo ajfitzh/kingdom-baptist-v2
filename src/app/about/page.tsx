@@ -1,4 +1,5 @@
 import Image from 'next/image';
+import BrandedPanel from '@/components/BrandedPanel';
 
 export default function About() {
   return (
@@ -140,14 +141,7 @@ export default function About() {
             </div>
           </div>
           {/* IMAGE SECTION: Kids Ministry */}
-          <div className="relative aspect-square bg-slate-100 rounded-xl overflow-hidden shadow-sm">
-             <Image 
-               src="/kids-ministry.jpg" 
-               alt="Kingdom Kids Ministry" 
-               fill
-               className="object-cover"
-             />
-          </div>
+          <BrandedPanel title="Kingdom Kids" subtitle="A safe nursery during the service, and youth fellowship with Temple Baptist." />
         </div>
       </section>
 

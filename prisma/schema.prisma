@@ -47,3 +47,14 @@ model ChurchEvent {
 
   @@index([date])
 }
+
+model ContactSubmission {
+  id        Int      @id @default(autoincrement())
+  name      String
+  email     String
+  message   String   @db.Text
+  ipHash    String?
+  createdAt DateTime @default(now())
+
+  @@index([email, createdAt])
+}

@@ -8,6 +8,7 @@ import Footer from "@/components/Footer"; // <--- Import this
 const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://kingdombaptistchurch.com"),
   title: "Kingdom Baptist Church",
   description: "Making disciples in Fredericksburg, VA",
   openGraph: {
