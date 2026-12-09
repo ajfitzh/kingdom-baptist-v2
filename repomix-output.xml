@@ -1139,9 +1139,7 @@ export default function About() {
               <div>
                 <strong className="block text-lg text-blue-900">Youth (Grades 6-12)</strong>
                 <p className="text-gray-600">
-                  We believe in the importance of teen fellowship. For youth group activities, 
-                  we proudly partner with our friends at <strong>Temple Baptist Church</strong> to provide 
-                  a vibrant community for middle and high schoolers.
+                  We believe in the importance of teen fellowship. Youth group is a vibrant community for middle and high schoolers.
                 </p>
               </div>
             </div>
