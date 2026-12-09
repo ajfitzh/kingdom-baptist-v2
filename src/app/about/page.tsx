@@ -72,6 +72,11 @@ export default function About() {
             <span className="text-sm text-gray-500">Audio Ministry</span>
           </div>
 
+          <div className="bg-white p-4 rounded-lg border border-gray-100 shadow-sm">
+            <strong className="block text-blue-900">Charlene Henderson</strong>
+            <span className="text-sm text-gray-500">Women's Ministry</span>
+          </div>
+
         </div>
       </section>
 
@@ -133,15 +138,13 @@ export default function About() {
               <div>
                 <strong className="block text-lg text-blue-900">Youth (Grades 6-12)</strong>
                 <p className="text-gray-600">
-                  We believe in the importance of teen fellowship. For youth group activities, 
-                  we proudly partner with our friends at <strong>Temple Baptist Church</strong> to provide 
-                  a vibrant community for middle and high schoolers.
+                  We believe in the importance of teen fellowship. Youth group is a vibrant community for middle and high schoolers.
                 </p>
               </div>
             </div>
           </div>
           {/* IMAGE SECTION: Kids Ministry */}
-          <BrandedPanel title="Kingdom Kids" subtitle="A safe nursery during the service, and youth fellowship with Temple Baptist." />
+          <BrandedPanel title="Kingdom Kids" subtitle="A safe nursery during the service, and youth fellowship for grades 6–12." />
         </div>
       </section>
 
